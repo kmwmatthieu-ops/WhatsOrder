@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Compass, Sparkles, Store, User } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { countryIsoFromE164 } from "@/lib/phone";
 import { Logo } from "@/components/ui/logo";
 import { ExplorerCatalog } from "./explorer-catalog";
 import { ExplorerCartProvider } from "@/lib/cart/explorer-cart-context";
@@ -28,7 +30,11 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
   const category = resolvedParams.cat?.trim() || "";
 
   const supabase = await createClient();
-  const user = await getUser();
+  const [user, reqHeaders] = await Promise.all([getUser(), headers()]);
+
+  const rawGeoCountry = reqHeaders.get("x-vercel-ip-country")?.trim().toUpperCase() ?? null;
+  const geoCountry =
+    rawGeoCountry && rawGeoCountry !== "XX" && rawGeoCountry !== "T1" ? rawGeoCountry : null;
 
   const initialTab =
     resolvedParams.tab === "followed"
@@ -39,46 +45,86 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
           ? "for_you"
           : "trends";
 
-  // 1. Récupération des catégories représentées parmi les boutiques actives
-  const { data: catRows } = await supabase
-    .from("categories")
-    .select("name, shops!inner(status, is_listed_in_explorer)")
-    .eq("shops.status", "active")
-    .eq("shops.is_listed_in_explorer", true)
-    .limit(50);
-
-  const uniqueCategoryNames = Array.from(
-    new Set((catRows ?? []).map((c) => c.name.trim()).filter(Boolean))
-  )
-    .sort()
-    .slice(0, 20);
-
-  const categories = uniqueCategoryNames.map((name) => ({ name }));
-
-  // 2. Appel RPC pour obtenir le fil Explorer général, les recommandations et les boutiques suivies
-  const [{ data: rawProducts }, { data: rawForYouProducts }, followRowsResult, followedProductsResult] = await Promise.all([
+  // 1. Récupération des catégories, boutiques actives (pour filtrage pays local) et profil utilisateur
+  const [
+    { data: catRows },
+    { data: activeShops },
+    profileResult,
+    myShopResult,
+    { data: rawProducts },
+    { data: rawForYouProducts },
+    followRowsResult,
+    followedProductsResult,
+  ] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("name, shop_id, shops!inner(status, is_listed_in_explorer)")
+      .eq("shops.status", "active")
+      .eq("shops.is_listed_in_explorer", true)
+      .limit(200),
+    supabase
+      .from("shops")
+      .select("id, whatsapp_number")
+      .eq("status", "active")
+      .eq("is_listed_in_explorer", true),
+    user && !geoCountry
+      ? supabase.from("customer_profiles").select("phone").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    user && !geoCountry
+      ? supabase.from("shops").select("whatsapp_number").eq("owner_id", user.id).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase.rpc("get_explorer_products", {
       p_search: null,
       p_category: null,
-      p_limit: 150,
+      p_limit: 500,
       p_offset: 0,
     }),
     supabase.rpc("get_for_you_products", {
-      p_limit: 150,
+      p_limit: 500,
       p_offset: 0,
     }),
     user
       ? supabase.from("shop_followers").select("shop_id").eq("user_id", user.id)
       : Promise.resolve({ data: [] }),
     user
-      ? supabase.rpc("get_followed_shops_products", { p_limit: 150, p_offset: 0 })
+      ? supabase.rpc("get_followed_shops_products", { p_limit: 200, p_offset: 0 })
       : Promise.resolve({ data: [] }),
   ]);
 
-  const products: ExplorerProduct[] = rawProducts ?? [];
-  const forYouProducts: ExplorerProduct[] = rawForYouProducts ?? [];
+  // Localisation automatique : pays détecté par Vercel GeoIP, sinon indicatif du compte connecté
+  const visitorCountry =
+    geoCountry ??
+    countryIsoFromE164(profileResult.data?.phone) ??
+    countryIsoFromE164(myShopResult.data?.whatsapp_number);
+
+  const allowedShopIds = visitorCountry
+    ? new Set(
+        (activeShops ?? [])
+          .filter((s) => countryIsoFromE164(s.whatsapp_number) === visitorCountry)
+          .map((s) => s.id)
+      )
+    : null;
+
+  const uniqueCategoryNames = Array.from(
+    new Set(
+      (catRows ?? [])
+        .filter((c) => !allowedShopIds || allowedShopIds.has(c.shop_id))
+        .map((c) => c.name.trim())
+        .filter(Boolean)
+    )
+  )
+    .sort()
+    .slice(0, 20);
+
+  const categories = uniqueCategoryNames.map((name) => ({ name }));
+
+  const filterByCountry = (list: ExplorerProduct[]) =>
+    allowedShopIds ? list.filter((p) => allowedShopIds.has(p.shop_id)) : list;
+
+  const products: ExplorerProduct[] = filterByCountry(rawProducts ?? []).slice(0, 150);
+  const forYouProducts: ExplorerProduct[] = filterByCountry(rawForYouProducts ?? []).slice(0, 150);
   const followedShopIds: string[] = (followRowsResult.data ?? []).map((f: { shop_id: string }) => f.shop_id);
-  const followedProducts: ExplorerProduct[] = followedProductsResult.data ?? [];
+  const followedProducts: ExplorerProduct[] = filterByCountry(followedProductsResult.data ?? []).slice(0, 150);
 
   return (
     <ExplorerCartProvider>

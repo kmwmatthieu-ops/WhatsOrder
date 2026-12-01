@@ -51,6 +51,16 @@ export function splitE164(value: string): { countryCode: string; local: string }
   return { countryCode: DEFAULT_COUNTRY_CODE, local: value }; // saisie "+xxx" conservée telle quelle
 }
 
+/** Déduit le code pays ISO-3166-1 alpha-2 majuscule (ex. "GA", "BJ", "SN") depuis un numéro E.164. */
+export function countryIsoFromE164(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const digits = value.replace(/^\+/, "").replace(/\D/g, "");
+  if (!digits) return null;
+  const sorted = [...COUNTRIES].sort((a, b) => b.code.length - a.code.length);
+  const match = sorted.find((c) => digits.startsWith(c.code));
+  return match ? match.iso.toUpperCase() : null;
+}
+
 /** Affichage lisible : "+225 07 01 02 03 04". */
 export function formatPhone(value: string): string {
   const { countryCode, local } = splitE164(value);
