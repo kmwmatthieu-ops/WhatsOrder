@@ -29,6 +29,22 @@
   --color-danger-600: #c0392b;
   --color-success-50: #eaf7ee;
   --color-success-600: #1e8449;
+
+  /* Battement « fréquence cardiaque » (paquet cadeau admin) */
+  --animate-heartbeat: heartbeat 1.4s ease-in-out infinite;
+  @keyframes heartbeat {
+    0%, 40%, 100% { transform: scale(1); }
+    10% { transform: scale(1.14); }
+    20% { transform: scale(0.98); }
+    30% { transform: scale(1.1); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heartbeat,
+  .animate-ping {
+    animation: none;
+  }
 }
 
 html {

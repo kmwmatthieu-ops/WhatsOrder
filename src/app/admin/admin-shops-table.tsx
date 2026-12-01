@@ -633,16 +633,29 @@ function AdminPlanModal({
           </div>
         )}
 
-        {/* Note interne */}
+        {/* Message au commerçant (affiché dans son paquet cadeau) */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-ink">Note interne (optionnel) :</label>
-          <input
-            type="text"
-            placeholder="Ex : Offert par l'admin, Partenariat..."
+          <label htmlFor="gift-message" className="text-xs font-bold text-ink">
+            {selectedPlan !== "gratuit" ? "3. Message au commerçant (optionnel) :" : "Note (optionnel) :"}
+          </label>
+          <textarea
+            id="gift-message"
+            rows={3}
+            maxLength={500}
+            placeholder={
+              selectedPlan !== "gratuit"
+                ? "Ex : Félicitations ! Nous vous offrons ce forfait pour soutenir votre boutique…"
+                : "Ex : Retour au forfait gratuit"
+            }
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="h-10 w-full rounded-xl border border-line px-3 text-xs outline-none focus:border-brand-600"
+            className="w-full resize-none rounded-xl border border-line px-3 py-2 text-xs outline-none focus:border-brand-600"
           />
+          {selectedPlan !== "gratuit" && (
+            <p className="text-[11px] text-muted">
+              🎁 Le commerçant verra un paquet cadeau sur son accueil avec ce message et le forfait offert.
+            </p>
+          )}
         </div>
 
         {/* Boutons d'action */}

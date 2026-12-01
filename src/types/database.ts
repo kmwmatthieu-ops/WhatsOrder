@@ -739,6 +739,40 @@ export type Database = {
           },
         ];
       };
+      shop_admin_messages: {
+        Row: {
+          id: string;
+          shop_id: string;
+          kind: "gift" | "message";
+          plan_id: string | null;
+          duration_months: number | null;
+          message: string | null;
+          created_by: string | null;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          kind?: "gift" | "message";
+          plan_id?: string | null;
+          duration_months?: number | null;
+          message?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["shop_admin_messages"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "shop_admin_messages_shop_id_fkey";
+            columns: ["shop_id"];
+            isOneToOne: false;
+            referencedRelation: "shops";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {

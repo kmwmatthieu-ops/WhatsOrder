@@ -47,7 +47,7 @@ export function Logo({ className = "" }: { className?: string }) {
     <span className={`inline-flex items-center gap-1.5 sm:gap-2 font-extrabold tracking-tight shrink-0 select-none ${className}`}>
       <LogoIcon className="size-7 sm:size-8 drop-shadow-xs" />
       {/* Mobile (< sm) : superposé sur deux lignes */}
-      <span className="flex flex-col leading-tight text-left sm:hidden">
+      <span className="flex flex-col leading-tight text-left whitespace-nowrap sm:hidden">
         <span className="text-[11px] font-black text-ink tracking-tight">
           Bon Waz
         </span>

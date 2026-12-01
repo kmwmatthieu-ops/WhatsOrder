@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Store, Flag, ArrowUpRight, BadgeCheck, Plus, Check } from "lucide-react";
+import { Store, Flag, BadgeCheck, Plus, Check } from "lucide-react";
 import { formatFCFA } from "@/lib/format";
 import { ReportModal } from "@/components/shop/report-modal";
 import { trackCustomerActivityAction } from "@/app/compte/actions";
 import { useExplorerCart } from "@/lib/cart/explorer-cart-context";
+import { ExplorerProductModal } from "@/components/explorer/explorer-product-modal";
 import type { ExplorerProduct } from "@/types/database";
 
 interface ExplorerCardProps {
@@ -17,16 +18,28 @@ interface ExplorerCardProps {
 
 export function ExplorerCard({ product }: ExplorerCardProps) {
   const [showReport, setShowReport] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const { addItem } = useExplorerCart();
 
-  function handleTrackClick() {
+  const hasDiscount = (product.product_discount_percent ?? 0) > 0;
+  const discountedPrice = hasDiscount
+    ? Math.max(1, Math.round(product.product_price * (100 - product.product_discount_percent) / 100))
+    : product.product_price;
+  const isOutOfStock = product.product_stock !== null && product.product_stock <= 0;
+
+  function track() {
     trackCustomerActivityAction(
       "click",
       product.product_id,
       product.shop_id,
       product.category_id
     ).catch(() => {});
+  }
+
+  function openDetail() {
+    setShowDetail(true);
+    track();
   }
 
   function handleAddToCart(e: React.MouseEvent) {
@@ -37,31 +50,18 @@ export function ExplorerCard({ product }: ExplorerCardProps) {
     addItem(product, 1);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1200);
-
-    trackCustomerActivityAction(
-      "click",
-      product.product_id,
-      product.shop_id,
-      product.category_id
-    ).catch(() => {});
+    track();
   }
-
-  const hasDiscount = (product.product_discount_percent ?? 0) > 0;
-  const discountedPrice = hasDiscount
-    ? Math.max(1, Math.round(product.product_price * (100 - product.product_discount_percent) / 100))
-    : product.product_price;
-
-  const isOutOfStock = product.product_stock !== null && product.product_stock <= 0;
-  const productShopUrl = `/${product.shop_slug}?produit=${product.product_id}`;
 
   return (
     <>
-      <div className="group relative flex flex-col rounded-3xl border border-line bg-white p-3 shadow-xs hover:border-brand-600 hover:shadow-md transition-all">
-        {/* Zone Image */}
-        <Link
-          href={productShopUrl}
-          onClick={handleTrackClick}
-          className="relative aspect-square w-full overflow-hidden rounded-2xl bg-sand/60 block"
+      <div className="group relative flex min-w-0 flex-col rounded-3xl border border-line bg-white p-2.5 sm:p-3 shadow-xs hover:border-brand-600 hover:shadow-md transition-all">
+        {/* Image : ouvre la fiche détaillée du produit */}
+        <button
+          type="button"
+          onClick={openDetail}
+          className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-sand/60 cursor-pointer"
+          aria-label={`Voir le détail de ${product.product_name}`}
         >
           {product.product_image_url ? (
             <Image
@@ -77,7 +77,6 @@ export function ExplorerCard({ product }: ExplorerCardProps) {
             </div>
           )}
 
-          {/* Badges promo / rupture */}
           <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
             {hasDiscount && (
               <span className="rounded-xl bg-danger-600 px-2 py-0.5 text-[10px] font-black text-white shadow-xs">
@@ -90,91 +89,69 @@ export function ExplorerCard({ product }: ExplorerCardProps) {
               </span>
             )}
           </div>
-        </Link>
+        </button>
 
-        {/* Détails du produit */}
-        <div className="flex flex-1 flex-col justify-between pt-3">
-          <div>
-            {/* Boutique d'origine & Actions discrètes (Drapeau au-dessus, Flèche en dessous) */}
-            <div className="flex items-start justify-between gap-1 text-[11px] text-muted mb-1">
-              <Link
-                href={`/${product.shop_slug}`}
-                className="inline-flex items-center gap-1 hover:text-brand-700 truncate min-w-0 flex-1 mr-1"
-                title={product.shop_name}
-              >
-                <Store className="size-3 shrink-0 text-brand-600" />
-                <span className="truncate font-semibold text-ink/80 group-hover:text-brand-700 transition-colors">
-                  {product.shop_name}
-                </span>
-                {product.shop_is_certified && (
-                  <span title="Boutique vérifiée" className="shrink-0">
-                    <BadgeCheck className="size-3.5 fill-blue-600 text-white" />
-                  </span>
-                )}
-              </Link>
-
-              {/* Actions discrètes : Drapeau en haut, Flèche boutique juste en dessous */}
-              <div className="flex flex-col items-center gap-1 shrink-0 -mt-0.5">
-                {/* 1. Bouton de signalement discret */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowReport(true);
-                  }}
-                  className="hover:text-danger-600 text-muted p-0.5 transition-colors cursor-pointer"
-                  title="Signaler ce produit"
-                >
-                  <Flag className="size-3" />
-                </button>
-
-                {/* 2. Bouton flèche boutique (identique au drapeau, sans encadrement) */}
-                <Link
-                  href={productShopUrl}
-                  onClick={handleTrackClick}
-                  className="hover:text-brand-700 text-muted p-0.5 transition-colors cursor-pointer"
-                  title="Visiter la boutique"
-                >
-                  <ArrowUpRight className="size-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Titre */}
+        {/* Informations produit */}
+        <div className="flex flex-1 flex-col pt-2.5">
+          {/* Boutique (seul lien vers la boutique) + signalement */}
+          <div className="flex items-center justify-between gap-1 text-[11px] text-muted">
             <Link
-              href={productShopUrl}
-              onClick={handleTrackClick}
-              className="block group-hover:text-brand-700 transition-colors"
+              href={`/${product.shop_slug}`}
+              onClick={track}
+              className="inline-flex min-w-0 flex-1 items-center gap-1 rounded-md hover:text-brand-700 hover:underline underline-offset-2"
+              title={`Visiter la boutique ${product.shop_name}`}
             >
-              <h3 className="line-clamp-2 text-xs sm:text-sm font-bold text-ink leading-snug">
-                {product.product_name}
-              </h3>
-            </Link>
-          </div>
-
-          {/* Prix & Bouton Ajouter au panier */}
-          <div className="mt-3 flex items-center justify-between pt-2 border-t border-line/60">
-            <div className="flex flex-col">
-              <span className="text-sm sm:text-base font-extrabold text-ink">
-                {formatFCFA(discountedPrice)}
-              </span>
-              {hasDiscount && (
-                <span className="text-[10px] text-muted line-through">
-                  {formatFCFA(product.product_price)}
+              <Store className="size-3 shrink-0 text-brand-600" />
+              <span className="truncate font-semibold text-ink/80">{product.shop_name}</span>
+              {product.shop_is_certified && (
+                <span title="Boutique vérifiée" className="shrink-0">
+                  <BadgeCheck className="size-3.5 fill-blue-600 text-white" />
                 </span>
               )}
-            </div>
+            </Link>
 
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowReport(true);
+              }}
+              className="shrink-0 p-0.5 text-muted hover:text-danger-600 transition-colors cursor-pointer"
+              title="Signaler ce produit"
+            >
+              <Flag className="size-3" />
+            </button>
+          </div>
+
+          {/* Nom + prix juste en dessous */}
+          <button
+            type="button"
+            onClick={openDetail}
+            className="mt-1 flex flex-1 flex-col items-start text-left cursor-pointer"
+          >
+            <h3 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug text-ink group-hover:text-brand-700 transition-colors break-words">
+              {product.product_name}
+            </h3>
+            <span className="mt-1 text-sm sm:text-base font-extrabold text-ink">
+              {formatFCFA(discountedPrice)}
+            </span>
+            {hasDiscount && (
+              <span className="text-[10px] text-muted line-through">
+                {formatFCFA(product.product_price)}
+              </span>
+            )}
+          </button>
+
+          {/* Sous la ligne : uniquement le bouton Ajouter */}
+          <div className="mt-2.5 border-t border-line/60 pt-2.5">
             <button
               type="button"
               disabled={isOutOfStock}
               onClick={handleAddToCart}
-              className={`inline-flex items-center gap-1 rounded-2xl px-3 py-1.5 text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer ${
-                isAdded
-                  ? "bg-emerald-600 text-white scale-105"
-                  : "bg-brand-600 text-white hover:bg-brand-700"
-              } disabled:opacity-40 disabled:cursor-not-allowed`}
+              className={`flex w-full items-center justify-center gap-1 rounded-2xl px-3 py-2 text-xs font-bold text-white shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                isAdded ? "bg-emerald-600" : "bg-brand-600 hover:bg-brand-700"
+              }`}
               title={isOutOfStock ? "Rupture de stock" : "Ajouter au panier"}
             >
               {isAdded ? (
@@ -185,13 +162,17 @@ export function ExplorerCard({ product }: ExplorerCardProps) {
               ) : (
                 <>
                   <Plus className="size-3.5 stroke-[3]" />
-                  <span>Ajouter</span>
+                  <span>{isOutOfStock ? "Rupture" : "Ajouter"}</span>
                 </>
               )}
             </button>
           </div>
         </div>
       </div>
+
+      {showDetail && (
+        <ExplorerProductModal product={product} onClose={() => setShowDetail(false)} />
+      )}
 
       <ReportModal
         isOpen={showReport}

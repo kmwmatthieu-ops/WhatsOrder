@@ -7,6 +7,7 @@ import { formatFCFA } from "@/lib/format";
 import { buildWhatsAppOrderMessage, getWhatsAppOrderUrl } from "@/lib/whatsapp";
 import { WhatsAppSendCard } from "./whatsapp-send-card";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { ExplorerRemainingShopsNotice } from "@/components/explorer/explorer-remaining-shops-notice";
 
 type Props = {
   params: Promise<{ slug: string; code: string }>;
@@ -45,6 +46,7 @@ export default async function OrderConfirmationPage({ params }: Props) {
   if (!order) notFound();
 
   const shop = order.shop as unknown as {
+    id: string;
     name: string;
     slug: string;
     whatsapp_number: string;
@@ -104,6 +106,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
         messageText={whatsappMessageText}
         shopName={shop.name}
       />
+
+      {/* Rappel multi-boutiques (panier Explorer) */}
+      <ExplorerRemainingShopsNotice shopId={shop.id} shopName={shop.name} />
 
       {/* Détails de la commande */}
       <div className="rounded-3xl border border-line bg-white p-5 shadow-xs flex flex-col gap-3">

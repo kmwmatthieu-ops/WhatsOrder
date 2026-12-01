@@ -224,7 +224,26 @@ export async function assignShopSubscriptionAction(
     return { ok: false, error: dbErrorMessage(error, "Erreur lors de l'attribution du forfait.") };
   }
 
+  // Forfait payant offert → message cadeau visible par le commerçant sur son accueil
+  if (planId !== "gratuit") {
+    const {
+      data: { user: adminUser },
+    } = await supabase.auth.getUser();
+    const { error: msgError } = await supabase.from("shop_admin_messages").insert({
+      shop_id: shopId,
+      kind: "gift",
+      plan_id: planId,
+      duration_months: durationMonths,
+      message: notes?.trim() ? notes.trim().slice(0, 500) : null,
+      created_by: adminUser?.id ?? null,
+    });
+    if (msgError) {
+      console.error("[admin] Message cadeau non enregistré :", msgError.message);
+    }
+  }
+
   revalidatePath("/admin");
+  revalidatePath("/tableau-de-bord");
   revalidatePath("/tableau-de-bord/abonnement");
   return { ok: true };
 }

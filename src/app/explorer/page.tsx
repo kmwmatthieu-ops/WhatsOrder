@@ -5,7 +5,6 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { Logo } from "@/components/ui/logo";
 import { ExplorerCatalog } from "./explorer-catalog";
 import { ExplorerCartProvider } from "@/lib/cart/explorer-cart-context";
-import { ExplorerHeaderCartButton } from "@/components/explorer/explorer-header-cart-button";
 import { ExplorerFloatingCart } from "@/components/explorer/explorer-floating-cart";
 import { ExplorerCartDrawer } from "@/components/explorer/explorer-cart-drawer";
 import type { ExplorerProduct } from "@/types/database";
@@ -35,10 +34,10 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
     resolvedParams.tab === "followed"
       ? "followed"
       : resolvedParams.tab === "trends"
-      ? "trends"
-      : user
-      ? "for_you"
-      : "trends";
+        ? "trends"
+        : user
+          ? "for_you"
+          : "trends";
 
   // 1. Récupération des catégories représentées parmi les boutiques actives
   const { data: catRows } = await supabase
@@ -86,9 +85,9 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
       <div className="min-h-dvh bg-sand/30 text-ink flex flex-col">
         {/* Barre de navigation publique */}
         <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md px-4 py-3">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Link href="/" className="hover:opacity-90 transition-opacity">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="flex items-center gap-3 shrink-0">
+              <Link href="/" className="shrink-0 hover:opacity-90 transition-opacity">
                 <Logo />
               </Link>
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">
@@ -97,10 +96,7 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
               </span>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Bouton Panier Explorer avec badge dynamique */}
-              <ExplorerHeaderCartButton />
-
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {user ? (
                 <Link
                   href="/compte/parametres"

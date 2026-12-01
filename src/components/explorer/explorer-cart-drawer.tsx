@@ -12,6 +12,7 @@ import {
   Store,
   BadgeCheck,
   MessageCircle,
+  Info,
 } from "lucide-react";
 import { formatFCFA } from "@/lib/format";
 import { useExplorerCart, type ExplorerCartItem } from "@/lib/cart/explorer-cart-context";
@@ -93,6 +94,38 @@ export function ExplorerCartDrawer() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
+              {/* Avertissement multi-boutiques */}
+              {shopIds.length > 1 && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                  <p className="flex items-start gap-2 font-bold">
+                    <Info className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                    <span>
+                      Vous avez choisi des produits appartenant à {shopIds.length} boutiques différentes.
+                    </span>
+                  </p>
+                  <p className="mt-1 pl-6 text-amber-800">
+                    Chaque boutique reçoit sa propre commande et son propre message WhatsApp automatique.
+                    Validez-les une par une :
+                  </p>
+                  <ul className="mt-2 flex flex-col gap-1 pl-6">
+                    {shopIds.map((id) => {
+                      const list = groupedByShop[id];
+                      const count = list.reduce((s, it) => s + it.quantity, 0);
+                      return (
+                        <li key={id} className="flex items-center justify-between gap-2">
+                          <span className="inline-flex min-w-0 items-center gap-1 font-semibold">
+                            <Store className="size-3 shrink-0" />
+                            <span className="truncate">{list[0].shopName}</span>
+                          </span>
+                          <span className="shrink-0 text-amber-700">
+                            {count} article{count > 1 ? "s" : ""}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               {shopIds.map((shopId) => {
                 const shopItems = groupedByShop[shopId];
                 const firstItem = shopItems[0];

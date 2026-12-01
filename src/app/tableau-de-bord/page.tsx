@@ -19,6 +19,7 @@ import {
   type AnalyticsOrder,
   type AnalyticsOrderItem,
 } from "@/components/dashboard/analytics-panel";
+import { AdminGiftBox, type AdminGiftMessage } from "@/components/dashboard/admin-gift-box";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -32,6 +33,7 @@ export default async function DashboardHomePage() {
     { count: productCount },
     { data: recentOrders },
     { data: orderItemsData },
+    { data: giftMessagesData },
   ] = await Promise.all([
     getShopSubscription(shop.id),
     supabase
@@ -64,7 +66,17 @@ export default async function DashboardHomePage() {
       .from("order_items")
       .select("order_id, product_name, unit_price, quantity, orders!inner(shop_id)")
       .eq("orders.shop_id", shop.id),
+    // Cadeaux / messages non lus de l'administrateur (table absente = liste vide)
+    supabase
+      .from("shop_admin_messages")
+      .select("id, plan_id, duration_months, message, created_at")
+      .eq("shop_id", shop.id)
+      .is("read_at", null)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
+
+  const giftMessages: AdminGiftMessage[] = giftMessagesData ?? [];
 
   const allOrders = (ordersData as unknown as AnalyticsOrder[]) ?? [];
   const allOrderItems = ((orderItemsData as unknown as AnalyticsOrderItem[]) ?? []).map((i) => ({
@@ -109,6 +121,9 @@ export default async function DashboardHomePage() {
           Voici l&apos;activité de votre boutique <strong>{shop.name}</strong>.
         </p>
       </div>
+
+      {/* Paquet cadeau : forfait offert par l'administrateur */}
+      <AdminGiftBox messages={giftMessages} />
 
       {/* Partager ma boutique */}
       <div className="rounded-3xl border border-line bg-white p-5 shadow-xs flex flex-col gap-4">

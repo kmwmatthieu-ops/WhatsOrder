@@ -32,6 +32,7 @@ interface ExplorerCartContextType {
 }
 
 const STORAGE_KEY = "wo-explorer-cart";
+export const EXPLORER_CART_STORAGE_KEY = STORAGE_KEY;
 
 const ExplorerCartContext = createContext<ExplorerCartContextType | null>(null);
 
@@ -45,7 +46,13 @@ export function ExplorerCartProvider({ children }: { children: React.ReactNode }
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        setItems(JSON.parse(stored));
+        const parsed: ExplorerCartItem[] = JSON.parse(stored);
+        setItems(parsed);
+        // Ouverture directe du panier via /explorer?panier=1 (retour après une commande)
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("panier") === "1" && parsed.length > 0) {
+          setIsCartDrawerOpen(true);
+        }
       }
     } catch {
       /* ignore */
