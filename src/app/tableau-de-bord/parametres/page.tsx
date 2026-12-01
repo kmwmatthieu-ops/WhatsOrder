@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CreditCard, ArrowRight, LogOut } from "lucide-react";
 import { requireShop, getUser } from "@/lib/supabase/server";
-import { getShopSubscription, getPlatformSetting } from "@/lib/subscription";
+import { getShopSubscription } from "@/lib/subscription";
 import { FEATURES } from "@/config/features";
 import { signOut } from "@/app/(auth)/actions";
-import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { SettingsForm } from "./settings-form";
 import { AccountSettingsCard } from "./account-settings-card";
 import { OrderNotificationsCard } from "./order-notifications-card";
@@ -14,12 +13,13 @@ import type { DeliveryZone } from "@/types/database";
 export const metadata: Metadata = { title: "Paramètres de la boutique" };
 
 export default async function SettingsPage() {
-  const [{ shop, supabase }, user, communityWhatsappUrl] = await Promise.all([
+  const [{ shop, supabase }, user] = await Promise.all([
     requireShop(),
     getUser(),
-    getPlatformSetting("community_whatsapp_url"),
   ]);
   const subscription = await getShopSubscription(shop.id);
+  const hasWhatsappCommunity =
+    subscription.effectivePlan.id === "business" || subscription.effectivePlan.id === "premium";
 
   const { data: zones } = await supabase
     .from("delivery_zones")
@@ -57,7 +57,11 @@ export default async function SettingsPage() {
       </Link>
 
       {/* 1. Informations et style de la boutique */}
-      <SettingsForm shop={shop} initialZones={(zones as DeliveryZone[]) ?? []} />
+      <SettingsForm
+        shop={shop}
+        initialZones={(zones as DeliveryZone[]) ?? []}
+        hasWhatsappCommunity={hasWhatsappCommunity}
+      />
 
       {/* 2. Notifications de commande par e-mail (Point 3) */}
       <OrderNotificationsCard
@@ -66,29 +70,7 @@ export default async function SettingsPage() {
         currentPlanName={subscription.effectivePlan.name}
       />
 
-      {/* 3. Communauté WhatsApp Commerçants */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <span className="grid size-11 place-items-center rounded-2xl bg-emerald-600 text-white shrink-0">
-            <WhatsAppIcon className="size-6 fill-white text-white" />
-          </span>
-          <div>
-            <h2 className="text-sm font-bold text-emerald-950">Communauté WhatsApp Officielle</h2>
-            <p className="text-xs text-emerald-800 mt-0.5">Échangez avec les autres commerçants, découvrez les astuces et recevez les mises à jour.</p>
-          </div>
-        </div>
-        <a
-          href={communityWhatsappUrl?.trim() || "https://chat.whatsapp.com/InviteBonWazPlatform"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition-colors shrink-0"
-        >
-          <WhatsAppIcon className="size-4 fill-white text-white" />
-          <span>Rejoindre la communauté</span>
-        </a>
-      </section>
-
-      {/* 4. Compte Commerçant & Sécurité (Point 2) */}
+      {/* 3. Compte Commerçant & Sécurité (Point 2) */}
       <AccountSettingsCard currentEmail={user?.email || ""} />
 
       {/* 5. Déconnexion (accessible sur mobile sous les paramètres) */}

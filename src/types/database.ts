@@ -48,6 +48,7 @@ export type Database = {
           banner_url: string | null;
           description: string | null;
           whatsapp_number: string;
+          whatsapp_community_url: string | null;
           primary_color: string;
           delivery_fee: number;
           pickup_enabled: boolean;
@@ -72,6 +73,7 @@ export type Database = {
           banner_url?: string | null;
           description?: string | null;
           whatsapp_number: string;
+          whatsapp_community_url?: string | null;
           primary_color?: string;
           delivery_fee?: number;
           pickup_enabled?: boolean;

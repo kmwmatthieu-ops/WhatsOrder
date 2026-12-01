@@ -29,6 +29,19 @@ export const whatsappSchema = z
   .trim()
   .regex(E164_REGEX, { message: "Numéro WhatsApp invalide (vérifiez l'indicatif et le numéro)." });
 
+export const whatsappCommunityUrlSchema = z
+  .string()
+  .trim()
+  .max(500, { message: "500 caractères maximum." })
+  .refine(
+    (v) => v === "" || /^https:\/\/(chat\.whatsapp\.com|whatsapp\.com|www\.whatsapp\.com|wa\.me)\/.+/i.test(v),
+    {
+      message:
+        "Lien WhatsApp invalide (ex. https://chat.whatsapp.com/... ou https://whatsapp.com/channel/...).",
+    }
+  )
+  .transform((v) => (v === "" ? null : v));
+
 /** Onboarding étapes 1 + 2 (création de la boutique). */
 export const createShopSchema = z.object({
   name: shopNameSchema,
@@ -58,6 +71,7 @@ export const updateShopSchema = z
     name: shopNameSchema,
     slug: slugSchema,
     whatsapp_number: whatsappSchema,
+    whatsapp_community_url: whatsappCommunityUrlSchema.optional(),
     description: optionalText(500),
     address: optionalText(200),
     primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, { message: "Couleur invalide." }),

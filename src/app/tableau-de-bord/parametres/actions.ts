@@ -30,6 +30,9 @@ export async function updateShopSettings(
     name: formData.get("name"),
     slug: formData.get("slug"),
     whatsapp_number: formData.get("whatsapp_number"),
+    ...(formData.has("whatsapp_community_url")
+      ? { whatsapp_community_url: formData.get("whatsapp_community_url") }
+      : {}),
     description: formData.get("description"),
     address: formData.get("address"),
     primary_color: formData.get("primary_color"),
@@ -45,9 +48,18 @@ export async function updateShopSettings(
     return { fieldErrors: toFieldErrors(parsed.error.issues) };
   }
 
+  const sub = await getShopSubscription(shop.id);
+  const canUseCommunity =
+    sub.effectivePlan.id === "business" || sub.effectivePlan.id === "premium";
+
+  const updatePayload = { ...parsed.data };
+  if (!canUseCommunity) {
+    delete updatePayload.whatsapp_community_url;
+  }
+
   const { error } = await supabase
     .from("shops")
-    .update(parsed.data)
+    .update(updatePayload)
     .eq("id", shop.id);
 
   if (error) {

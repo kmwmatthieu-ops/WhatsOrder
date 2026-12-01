@@ -59,6 +59,8 @@ export default async function PublicShopPage({ params }: Props) {
   // Résoudre dynamiquement le statut certifié (V3-C : identité vérifiée + abonnement actif éligible)
   const resolvedSub = await getShopSubscription(rawShop.id);
   const isCertified = isShopCertifiedBadgeEligible(rawShop.identity_verified, resolvedSub);
+  const showCommunityButton =
+    resolvedSub.effectivePlan.id === "business" || resolvedSub.effectivePlan.id === "premium";
   const shop = { ...rawShop, is_certified: isCertified };
 
   // Boutique suspendue : affichage public sobre
@@ -106,7 +108,11 @@ export default async function PublicShopPage({ params }: Props) {
   return (
     <CartProvider shopId={shop.id}>
       <div className="min-h-dvh bg-cream text-ink">
-        <ShopHeader shop={shop} initialFollowing={initialFollowing} />
+        <ShopHeader
+          shop={shop}
+          initialFollowing={initialFollowing}
+          showCommunityButton={showCommunityButton}
+        />
         <PublicCatalog
           shop={shop}
           categories={categories ?? []}

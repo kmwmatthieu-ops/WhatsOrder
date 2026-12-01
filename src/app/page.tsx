@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
 import { Logo } from "@/components/ui/logo";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { getUser, getMyShop } from "@/lib/supabase/server";
+import { getPlatformSetting } from "@/lib/subscription";
 
 export default async function HomePage() {
   const user = await getUser();
@@ -20,6 +22,10 @@ export default async function HomePage() {
     if (shop) redirect("/boutiques");
     redirect("/explorer");
   }
+
+  const communityWhatsappUrl = await getPlatformSetting("community_whatsapp_url");
+  const communityHref =
+    communityWhatsappUrl?.trim() || "https://chat.whatsapp.com/InviteBonWazPlatform";
 
   return (
     <div className="min-h-dvh bg-cream text-ink flex flex-col overflow-x-hidden">
@@ -197,6 +203,34 @@ export default async function HomePage() {
             <span>Créer ma boutique gratuitement</span>
             <ArrowRight className="size-5" />
           </Link>
+        </section>
+
+        {/* Section Communauté WhatsApp de la plateforme (tout en bas de la landing page) */}
+        <section className="border-t border-line bg-emerald-50/60 px-4 py-12">
+          <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-5 rounded-3xl border border-emerald-200 bg-white p-6 sm:flex-row sm:p-8 shadow-xs text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-[#25D366] text-white shadow-sm">
+                <WhatsAppIcon className="size-7" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-ink">
+                  Rejoindre la communauté WhatsApp de {APP_NAME}
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-muted">
+                  Échangez avec d&apos;autres commerçants, découvrez les nouveautés et recevez nos conseils.
+                </p>
+              </div>
+            </div>
+            <a
+              href={communityHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#20ba59] active:scale-95 transition-all whitespace-nowrap"
+            >
+              <WhatsAppIcon className="size-4.5 shrink-0" />
+              <span>Rejoindre la communauté</span>
+            </a>
+          </div>
         </section>
       </main>
 

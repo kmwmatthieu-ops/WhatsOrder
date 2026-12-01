@@ -9,13 +9,19 @@ import type { Shop } from "@/types/database";
 interface ShopHeaderProps {
   shop: Shop;
   initialFollowing?: boolean;
+  showCommunityButton?: boolean;
 }
 
-export function ShopHeader({ shop, initialFollowing = false }: ShopHeaderProps) {
+export function ShopHeader({
+  shop,
+  initialFollowing = false,
+  showCommunityButton = false,
+}: ShopHeaderProps) {
   const cleanWhatsapp = shop.whatsapp_number.replace(/\D/g, "");
   const whatsappChatUrl = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
     `Bonjour ${shop.name}, j'ai une question sur votre boutique !`
   )}`;
+  const communityUrl = showCommunityButton ? shop.whatsapp_community_url?.trim() : null;
 
   return (
     <header className="relative border-b border-line bg-white shadow-xs overflow-hidden">
@@ -143,6 +149,20 @@ export function ShopHeader({ shop, initialFollowing = false }: ShopHeaderProps) 
             >
               <WhatsAppIcon className="size-5" />
             </a>
+
+            {/* Bouton Communauté WhatsApp de la boutique (Business & Premium uniquement) */}
+            {communityUrl && (
+              <a
+                href={communityUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl sm:rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 px-2.5 sm:px-3 text-xs font-bold text-[#128C7E] hover:bg-[#25D366]/20 active:scale-95 transition-all shrink-0 whitespace-nowrap"
+                title="Rejoindre la communauté WhatsApp de la boutique"
+              >
+                <WhatsAppIcon className="size-4 shrink-0" />
+                <span>Communauté</span>
+              </a>
+            )}
 
             {/* Bouton retour Explorer : Uniquement visible sur format grand écran PC (hidden md:inline-flex) */}
             <Link

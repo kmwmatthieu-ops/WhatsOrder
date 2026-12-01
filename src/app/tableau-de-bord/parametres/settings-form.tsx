@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { updateShopSettings, removeLogo, removeBanner } from "./actions";
 import { initialActionState } from "@/lib/action-state";
 import { Input, Textarea } from "@/components/ui/field";
@@ -21,9 +24,10 @@ import type { Shop, DeliveryZone, OpeningHours } from "@/types/database";
 type Props = {
   shop: Shop;
   initialZones: DeliveryZone[];
+  hasWhatsappCommunity?: boolean;
 };
 
-export function SettingsForm({ shop, initialZones }: Props) {
+export function SettingsForm({ shop, initialZones, hasWhatsappCommunity = false }: Props) {
   const [state, action] = useActionState(updateShopSettings, initialActionState);
   
   const [slug, setSlug] = useState(shop.slug);
@@ -84,6 +88,47 @@ export function SettingsForm({ shop, initialZones }: Props) {
             hint="Numéro recevant les notifications de commande WhatsApp."
           />
           <input type="hidden" name="whatsapp_number" value={fullWhatsapp} />
+
+          {/* Lien de la communauté / groupe WhatsApp de la boutique (Business & Premium) */}
+          {hasWhatsappCommunity ? (
+            <Input
+              label="Communauté / Groupe WhatsApp de votre boutique"
+              name="whatsapp_community_url"
+              type="url"
+              defaultValue={shop.whatsapp_community_url ?? ""}
+              maxLength={500}
+              optional
+              placeholder="https://chat.whatsapp.com/..."
+              hint="Affiche un bouton « Communauté » dans votre boutique pour que vos clients rejoignent votre groupe ou chaîne WhatsApp."
+              error={state.fieldErrors?.whatsapp_community_url}
+            />
+          ) : (
+            <div className="rounded-2xl border border-line bg-sand/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 mt-0.5">
+                  <WhatsAppIcon className="size-4" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-ink flex items-center gap-1.5">
+                    <span>Communauté / Groupe WhatsApp de votre boutique</span>
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <Lock className="size-2.5" />
+                      Business &amp; Premium
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Ajoutez un bouton dans votre boutique pour rediriger vos clients vers votre propre groupe ou chaîne WhatsApp.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/tableau-de-bord/abonnement"
+                className="shrink-0 inline-flex items-center justify-center rounded-xl bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-brand-700 transition-colors"
+              >
+                Débloquer
+              </Link>
+            </div>
+          )}
 
           <Textarea
             label="Description"
